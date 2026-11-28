@@ -44,7 +44,9 @@ Repositori ini berisi **backend (Laravel REST API + MySQL)**. Aplikasi mobile (F
 
 **12 fitur standar:** Register, Login, Logout, Dashboard, Master Data (kategori & menu), CRUD, Search, Filter, Detail Data, Transaksi (checkout), Status Transaksi, Riwayat.
 
-**Tabel dasar database:** `users`, `categories`, `items`, `transactions`, `transaction_details`, `notifications` (lihat ERD pada dokumen perancangan).
+**Tabel database (7):** enam tabel dasar `users`, `categories`, `items`, `transactions`, `transaction_details`, `notifications`, ditambah `cart_items` untuk keranjang belanja di server (lihat ERD pada dokumen perancangan).
+
+> Tema Kelompok 5 pada daftar tugas dosen bernama **FoodOrder**; aplikasi kami memakai nama **SantapKu**.
 
 ---
 
@@ -240,8 +242,9 @@ php artisan install:api
 
 Setelah itu, urutan pengerjaan yang disarankan (mengikuti ERD):
 
-1. **Migration 6 tabel dasar** dalam satu PR, dengan urutan yang benar karena ada Foreign Key:
-   `users` (tambah kolom `phone`, `role`, `photo`) → `categories` → `items` → `transactions` → `transaction_details` → `notifications`.
+1. **Migration 7 tabel** dalam satu PR, dengan urutan yang benar karena ada Foreign Key:
+   `users` (tambah kolom `phone`, `role`, `photo`) → `categories` → `items` → `cart_items` → `transactions` → `transaction_details` → `notifications`.
+   `cart_items` memiliki `UNIQUE(user_id, item_id)`; `quantity` bernilai > 0.
 2. **Seeder:** 1 akun admin, 1 akun user, beberapa kategori, dan 10–15 menu contoh (`DatabaseSeeder`).
 3. **Auth API:** register, login, logout + middleware pembatas role `admin`/`user`.
 4. Fitur lainnya sesuai [pembagian tugas](#8-pembagian-tugas).
@@ -434,15 +437,35 @@ Jika bingung, **jangan paksa** (`push --force`). Hubungi teman dan selesaikan be
 
 | Tahap | Tugas | PIC | Catatan |
 |---|---|---|---|
-| 0 | `install:api`, migration 6 tabel, seeder awal | Anggota A | Selesaikan dulu, B menunggu |
+| 0 | `install:api`, migration 7 tabel, seeder awal | Anggota A | Selesaikan dulu; B menunggu atau menyiapkan proyek Flutter |
 | 1 | Auth (register, login, logout), middleware role | Anggota A | Dipakai semua fitur lain |
 | 1 | Daftar menu publik: list, **search**, **filter**, detail | Anggota B | Butuh tabel `items` dan seeder dari tahap 0 |
 | 2 | Kelola kategori dan menu & stok (CRUD, upload gambar) | Anggota A | Khusus admin |
-| 2 | Checkout: buat transaksi + detail, validasi stok | Anggota B | Dalam database transaction |
+| 2 | Keranjang (`/cart`) dan checkout (`/checkout`): baca keranjang, buat transaksi + detail, validasi stok, kosongkan keranjang | Anggota B | Dalam database transaction |
 | 3 | Terima/tolak pesanan, ubah status, verifikasi pembayaran, pengurangan stok | Anggota A | Aturan AB-02 s.d. AB-05 pada dokumen |
 | 3 | Notifikasi, riwayat pesanan, batalkan pesanan, unggah bukti bayar | Anggota B | Notifikasi dibuat dari event perubahan status |
 | 4 | Dashboard (user & admin), profil | Bergantian | |
 | 5 | Pengujian bersama, perbaikan bug, dokumentasi, latihan presentasi | Berdua | |
+
+---
+
+### Checklist Target Backend Sesi 13 (Kelompok 5)
+
+Disesuaikan dengan dokumen *Target Backend Sesi 13*. Centang saat PR terkait sudah di-merge ke `main`.
+
+| No | Target | Endpoint utama | Selesai |
+|---|---|---|---|
+| 40 | Register, Login, Logout | `POST /api/register`, `/login`, `/logout` | ✅ |
+| 41 | Dashboard menu makanan | `GET /api/dashboard` | ☐ |
+| 42 | Kategori makanan dan minuman | `GET/POST/PUT/DELETE /api/categories` | ☐ |
+| 43 | CRUD menu, harga, stok, gambar | `GET/POST/PUT/DELETE /api/items` | ☐ |
+| 44 | Search, filter, detail menu | `GET /api/items?search=&category_id=`, `/items/{id}` | ☐ |
+| 45 | Keranjang dan pemesanan | `GET /api/cart`, `POST /api/cart/items`, `PATCH/DELETE /api/cart/items/{id}`, `POST /api/checkout` | ☐ |
+| 46 | Penerimaan dan penolakan pesanan | `PATCH /api/transactions/{id}/status` | ☐ |
+| 47 | Status pesanan dan pembayaran | `PATCH /api/transactions/{id}/payment`, `POST /api/transactions/{id}/payment-proof` | ☐ |
+| 48 | Notifikasi dan riwayat | `GET /api/notifications`, `GET /api/transactions` | ☐ |
+| 49 | Profil pengguna | `GET/PUT /api/profile` | ☐ |
+| + | Pengujian seluruh endpoint dengan Postman | Simpan koleksi di `docs/postman/` | ☐ |
 
 ---
 
@@ -481,8 +504,8 @@ Untuk HP fisik dengan `php artisan serve`, jalankan `php artisan serve --host=0.
 
 | Nama | NIM | Peran |
 |---|---|---|
-| Mohamad Rifki Hanifudin | 2495114009 | Backend / Database |
-| Muhammad Tanzil Zakaria | 2495114037 | Backend / Flutter |
+| Mohamad Rifki Hanifudin | 2495114008 | Backend |
+| Muhammad Tanzil Zakaria | 2495114037 | Backend |
 
 **Dosen pengampu:** Edwin Hari Agus Prastyo, S.Kom., M.Kom.
 
