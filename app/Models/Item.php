@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
+use Override;
+
+class Item extends Model
+{
+    protected $fillable = [
+        'category_id',
+        'name',
+        'description',
+        'price',
+        'stock',
+        'image',
+        'is_available',
+    ];
+
+    protected $appends = ['image_url'];
+
+    #[Override]
+    protected function casts(): array
+    {
+        return [
+            'price' => 'float',
+            'stock' => 'integer',
+            'is_available' => 'boolean',
+        ];
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? Storage::disk('public')->url($this->image) : null;
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+}
