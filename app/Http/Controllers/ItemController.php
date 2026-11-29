@@ -25,8 +25,8 @@ class ItemController extends Controller
         if ($request->filled('search')) {
             $query->where('name', 'like', '%'.$request->query('search').'%');
         }
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->query('category_id'));
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->query('category'));
         }
         if ($request->boolean('in_stock')) {
             $query->where('stock', '>', 0);
@@ -136,6 +136,15 @@ class ItemController extends Controller
      */
     public function destroy(Item $item): JsonResponse
     {
+        if ($item->transactionDetails()->exists()) {
+            $item->update(['is_available' => false]);
+
+            return response()->json([
+                'message' => 'Menu sudah pernah dipesan, sehingga dinonaktifkan',
+                'data' => $item,
+            ]);
+        }
+
         if ($item->image) {
             Storage::disk('public')->delete($item->image);
         }
