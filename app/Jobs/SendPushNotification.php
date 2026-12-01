@@ -21,8 +21,6 @@ class SendPushNotification implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public bool $afterCommit = true;
-
     public int $tries = 1;
 
     /**
@@ -30,7 +28,7 @@ class SendPushNotification implements ShouldQueue
      */
     public function __construct(public int $notificationId)
     {
-        //
+        $this->afterCommit();
     }
 
     /**
@@ -55,13 +53,13 @@ class SendPushNotification implements ShouldQueue
         $messaging = Firebase::messaging();
 
         foreach ($tokens as $token) {
-            $message = CloudMessage::withTarget('token', $token)
+            $message = CloudMessage::new()
+                ->withToken($token)
                 ->withNotification(FcmNotification::create($notification->title, $body))
                 ->withData([
                     'notification_id' => (string) $notification->id,
                     'transaction_id' => (string) ($notification->transaction_id ?? ''),
                 ]);
-
             try {
                 $messaging->send($message);
             } catch (NotFound|InvalidMessage) {

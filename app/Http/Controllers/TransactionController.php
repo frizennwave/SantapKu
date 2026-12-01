@@ -131,8 +131,8 @@ class TransactionController extends Controller
             return response()->json(['message' => 'Pesanan tidak ditemukan'], 404);
         }
 
-        if ($transaction->payment_method !== 'transfer') {
-            return response()->json(['message' => 'Bukti pembayaran hanya untuk metode transfer'], 422);
+        if (! in_array($transaction->payment_method, ['transfer', 'qris'], true)) {
+            return response()->json(['message' => 'Bukti pembayaran hanya untuk metode transfer atau QRIS'], 422);
         }
 
         $request->validate(['payment_proof' => 'required|image|mimes:jpg,jpeg,png|max:2048']);
@@ -269,7 +269,7 @@ class TransactionController extends Controller
                 return 'Pembayaran sudah lunas';
             }
 
-            if ($t->payment_method === 'transfer' && $t->payment_status !== 'menunggu_verifikasi') {
+            if (in_array($t->payment_method, ['transfer', 'qris'], true) && $t->payment_status !== 'menunggu_verifikasi') {
                 return 'Bukti pembayaran belum diunggah';
             }
 
