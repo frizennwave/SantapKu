@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaymentAccountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login'])->name('login');
-    Route::get('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+    Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 });
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -28,6 +29,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/transactions', [TransactionController::class, 'index']);
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show']);
     Route::get('/transactions/{transaction}/payment-proof', [TransactionController::class, 'paymentProofFile']);
+    Route::get('/payment-accounts', [PaymentAccountController::class, 'index']);
+    Route::get('/payment-accounts/{payment-account}/download', [PaymentAccountController::class, 'download']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead']);
@@ -55,5 +58,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::patch('/transactions/{transaction}/status', [TransactionController::class, 'updateStatus']);
         Route::patch('/transactions/{transaction}/payment', [TransactionController::class, 'updatePayment']);
+
+        Route::post('/payment-accounts', [PaymentAccountController::class, 'store']);
+        Route::match(['put', 'patch'], '/payment-accounts/{paymentAccount}', [PaymentAccountController::class, 'update']);
+        Route::delete('/payment-accounts/{paymentAccount}', [PaymentAccountController::class, 'destroy']);
     });
 });

@@ -456,16 +456,16 @@ Disesuaikan dengan dokumen *Target Backend Sesi 13*. Centang saat PR terkait sud
 | No | Target | Endpoint utama | Selesai |
 |---|---|---|---|
 | 40 | Register, Login, Logout | `POST /api/register`, `/login`, `/logout` | ✅ |
-| 41 | Dashboard menu makanan | `GET /api/dashboard` | ☐ |
-| 42 | Kategori makanan dan minuman | `GET/POST/PUT/DELETE /api/categories` | ☐ |
-| 43 | CRUD menu, harga, stok, gambar | `GET/POST/PUT/DELETE /api/items` | ☐ |
-| 44 | Search, filter, detail menu | `GET /api/items?search=&category_id=`, `/items/{id}` | ☐ |
-| 45 | Keranjang dan pemesanan | `GET /api/cart`, `POST /api/cart/items`, `PATCH/DELETE /api/cart/items/{id}`, `POST /api/checkout` | ☐ |
-| 46 | Penerimaan dan penolakan pesanan | `PATCH /api/transactions/{id}/status` | ☐ |
-| 47 | Status pesanan dan pembayaran | `PATCH /api/transactions/{id}/payment`, `POST /api/transactions/{id}/payment-proof` | ☐ |
-| 48 | Notifikasi dan riwayat | `GET /api/notifications`, `GET /api/transactions` | ☐ |
-| 49 | Profil pengguna | `GET/PUT /api/profile` | ☐ |
-| + | Pengujian seluruh endpoint dengan Postman | Simpan koleksi di `docs/postman/` | ☐ |
+| 41 | Dashboard menu makanan | `GET /api/dashboard` | ✅ |
+| 42 | Kategori makanan dan minuman | `GET/POST/PUT/DELETE /api/categories` | ✅ |
+| 43 | CRUD menu, harga, stok, gambar | `GET/POST/PUT/DELETE /api/items` | ✅ |
+| 44 | Search, filter, detail menu | `GET /api/items?search=&category_id=`, `/items/{id}` | ✅ |
+| 45 | Keranjang dan pemesanan | `GET /api/cart`, `POST /api/cart/items`, `PATCH/DELETE /api/cart/items/{id}`, `POST /api/checkout` | ✅ |
+| 46 | Penerimaan dan penolakan pesanan | `PATCH /api/transactions/{id}/status` | ✅ |
+| 47 | Status pesanan dan pembayaran | `PATCH /api/transactions/{id}/payment`, `POST /api/transactions/{id}/payment-proof` | ✅ |
+| 48 | Notifikasi dan riwayat | `GET /api/notifications`, `GET /api/transactions` | ✅ |
+| 49 | Profil pengguna | `GET/PUT /api/profile` | ✅ |
+| + | Pengujian seluruh endpoint dengan Postman | Simpan koleksi di `docs/postman/` | ✅ |
 
 ---
 

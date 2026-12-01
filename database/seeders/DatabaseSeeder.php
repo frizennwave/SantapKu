@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\PaymentAccount;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -57,11 +58,20 @@ class DatabaseSeeder extends Seeder
             ['Minuman Panas', 'Kopi Hitam', 5000, 30, 'Kopi tubruk panas.'],
             ['Snack', 'Kentang Goreng', 8000, 20, 'Kentang goreng renyah.'],
         ];
+
         foreach ($items as [$cat, $name, $price, $stock, $desc]) {
             Item::create([
                 'category_id' => $id($cat), 'name' => $name, 'price' => $price,
                 'stock' => $stock, 'description' => $desc, 'is_available' => true,
             ]);
         }
+
+        PaymentAccount::create([
+            'type' => 'transfer',
+            'name' => 'BCA',
+            'account_number' => '1234567890',
+            'account_holder' => 'Kantin SantapKu',
+            'is_active' => true,
+        ]);
     }
 }

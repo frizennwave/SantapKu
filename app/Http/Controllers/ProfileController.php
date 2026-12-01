@@ -37,7 +37,7 @@ class ProfileController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, string $id): JsonResponse
+    public function show(Request $request): JsonResponse
     {
         return response()->json([
             'message' => 'Profil berhasil didapatkan',
@@ -56,7 +56,7 @@ class ProfileController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request): JsonResponse
     {
         $user = $request->user();
 

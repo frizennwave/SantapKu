@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CartItem;
 use App\Models\Item;
+use App\Models\PaymentAccount;
 use App\Models\Transaction;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -39,6 +40,10 @@ class CheckoutController extends Controller
         ]);
 
         $user = $request->user();
+
+        if (in_array($data['payment_method'], ['transfer', 'qris'], true) && ! PaymentAccount::where('type', $data['payment_method'])->where('is_active', true)->exists()) {
+            return response()->json(['message' => 'Metode pembayaran ini belum tersedia'], 422);
+        }
 
         $result = DB::transaction(function () use ($data, $user, $notifier) {
             $cart = CartItem::where('user_id', $user->id)->orderBy('item_id')->get();
