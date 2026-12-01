@@ -255,8 +255,8 @@ Akun contoh (isi pada seeder, **hanya untuk development**):
 
 | Peran | Email | Password |
 |---|---|---|
-| Admin | `admin@santapku.test` | `password` |
-| User | `user@santapku.test` | `password` |
+| Admin | `admin@santapku.id` | `password` |
+| User | `rina@gmail.com` | `password` |
 
 ---
 
