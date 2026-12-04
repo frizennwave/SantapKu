@@ -44,7 +44,9 @@ Repositori ini berisi **backend (Laravel REST API + MySQL)**. Aplikasi mobile (F
 
 **12 fitur standar:** Register, Login, Logout, Dashboard, Master Data (kategori & menu), CRUD, Search, Filter, Detail Data, Transaksi (checkout), Status Transaksi, Riwayat.
 
-**Tabel database (7):** enam tabel dasar `users`, `categories`, `items`, `transactions`, `transaction_details`, `notifications`, ditambah `cart_items` untuk keranjang belanja di server (lihat ERD pada dokumen perancangan).
+**Tabel database (9):** enam tabel dasar `users`, `categories`, `items`, `transactions`, `transaction_details`, `notifications`, ditambah `cart_items` (keranjang di server), `device_tokens` (token perangkat untuk push notification FCM), dan `payment_accounts` (rekening transfer dan gambar QRIS yang dikelola admin).
+
+**Pembayaran:** dicatat manual tanpa payment gateway. Metode `tunai`, `transfer`, dan `qris`. Untuk transfer/QRIS, pemesan mengunggah bukti, lalu admin memverifikasi menjadi `lunas`. Gambar QRIS dapat diunduh pemesan lewat `GET /api/payment-accounts/{id}/download`.
 
 > Tema Kelompok 5 pada daftar tugas dosen bernama **FoodOrder**; aplikasi kami memakai nama **SantapKu**.
 
@@ -56,6 +58,8 @@ Repositori ini berisi **backend (Laravel REST API + MySQL)**. Aplikasi mobile (F
 |---|---|
 | Backend | Laravel 12 (PHP ^8.2), Laravel Sanctum untuk autentikasi token |
 | Database | MySQL 8.4 |
+| Notifikasi push | Firebase Cloud Messaging (FCM) lewat `kreait/laravel-firebase`, dikirim oleh queue job |
+| Antrean (queue) | Driver `database`; worker dijalankan dengan `php artisan queue:work` |
 | Frontend asset | Vite + Tailwind CSS 4 (bawaan Laravel) |
 | Client mobile | Flutter (repositori terpisah) |
 | Lingkungan dev | Docker (Laravel Sail) **atau** Laragon |
@@ -110,8 +114,12 @@ docker run --rm \
 # 5. Generate key, migrasi database, dan isi data awal
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan migrate --seed
+./vendor/bin/sail artisan storage:link      # agar gambar menu/QRIS bisa diakses
 
-# 6. Install dan jalankan Vite (untuk asset web)
+# 6. (Terminal terpisah) jalankan queue worker agar notifikasi push terkirim
+./vendor/bin/sail artisan queue:work
+
+# 7. Install dan jalankan Vite (untuk asset web)
 ./vendor/bin/sail npm install
 ./vendor/bin/sail npm run dev
 ```
@@ -195,8 +203,11 @@ sail down -v     # hapus container + volume = DATABASE IKUT TERHAPUS
    composer install
    php artisan key:generate
    php artisan migrate --seed
+   php artisan storage:link
    npm install
    ```
+
+   Jalankan juga `php artisan queue:work` di terminal terpisah agar notifikasi push terkirim (tidak perlu bila memakai `composer run dev`, karena sudah menyertakan queue).
 
 6. **Jalankan aplikasi.** Pilih salah satu:
 
@@ -231,25 +242,30 @@ sail down -v     # hapus container + volume = DATABASE IKUT TERHAPUS
 
 ---
 
-## 6. Langkah Pertama Pengembangan
+## 6. Struktur API dan Konfigurasi
 
-Project ini masih berupa kerangka Laravel dan **belum memiliki `routes/api.php`** maupun Sanctum. Lakukan **satu kali, oleh satu orang saja**, lalu push agar yang lain tinggal `pull`:
+Backend sudah lengkap: semua endpoint ada di `routes/api.php` dan memakai Laravel Sanctum. Setelah instalasi di atas (`migrate --seed`), API siap dipakai.
 
-```bash
-# Membuat routes/api.php, memasang Laravel Sanctum, dan migration personal_access_tokens
-php artisan install:api
-```
+**Konvensi API:** awalan `/api`, format JSON, token Sanctum pada header `Authorization: Bearer <token>`. Rute autentikasi berada di bawah `/api/auth/*`. Daftar endpoint lengkap ada pada Bab VI dokumen perancangan (`docs/`) dan koleksi Postman di `docs/postman/`.
 
-Setelah itu, urutan pengerjaan yang disarankan (mengikuti ERD):
+**Variabel `.env` penting:**
 
-1. **Migration 7 tabel** dalam satu PR, dengan urutan yang benar karena ada Foreign Key:
-   `users` (tambah kolom `phone`, `role`, `photo`) → `categories` → `items` → `cart_items` → `transactions` → `transaction_details` → `notifications`.
-   `cart_items` memiliki `UNIQUE(user_id, item_id)`; `quantity` bernilai > 0.
-2. **Seeder:** 1 akun admin, 1 akun user, beberapa kategori, dan 10–15 menu contoh (`DatabaseSeeder`).
-3. **Auth API:** register, login, logout + middleware pembatas role `admin`/`user`.
-4. Fitur lainnya sesuai [pembagian tugas](#8-pembagian-tugas).
+| Variabel | Keterangan |
+|---|---|
+| `QUEUE_CONNECTION=database` | Notifikasi push dikirim lewat queue; jalankan `php artisan queue:work` |
+| `FCM_ENABLED` | `false` untuk menonaktifkan push (default di `.env.example`); `true` setelah Firebase disiapkan |
+| `FIREBASE_CREDENTIALS` | Lokasi file service account, mis. `storage/firebase/service-account.json` (Sail: `/var/www/html/storage/firebase/service-account.json`) |
+| `APP_DEBUG` | `true` hanya untuk development; ubah ke `false` di produksi |
 
-**Konvensi API:** awalan `/api`, format JSON, token Sanctum pada header `Authorization: Bearer <token>`. Daftar endpoint lengkap ada pada Bab VI dokumen perancangan.
+**Menyiapkan push notification (FCM):**
+
+1. Buat proyek di [Firebase console](https://console.firebase.google.com) (paket gratis Spark sudah cukup).
+2. *Project settings → Service accounts → Generate new private key*, simpan sebagai `storage/firebase/service-account.json`. **File ini rahasia dan sudah diabaikan Git; jangan di-commit atau dibagikan.**
+3. Isi `FCM_ENABLED=true` dan `FIREBASE_CREDENTIALS` di `.env`, lalu `php artisan config:clear`.
+4. Jalankan `php artisan queue:work`.
+5. Aplikasi Flutter mendaftarkan token perangkat ke `POST /api/device-tokens` setelah login dan menghapusnya (`DELETE /api/device-tokens`) saat logout.
+
+Bila push dinonaktifkan, notifikasi tetap tersimpan di database dan dapat dibaca lewat `GET /api/notifications`.
 
 Akun contoh (isi pada seeder, **hanya untuk development**):
 
@@ -455,14 +471,16 @@ Disesuaikan dengan dokumen *Target Backend Sesi 13*. Centang saat PR terkait sud
 
 | No | Target | Endpoint utama | Selesai |
 |---|---|---|---|
-| 40 | Register, Login, Logout | `POST /api/register`, `/login`, `/logout` | ✅ |
+| 40 | Register, Login, Logout | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` | ✅ |
 | 41 | Dashboard menu makanan | `GET /api/dashboard` | ✅ |
-| 42 | Kategori makanan dan minuman | `GET/POST/PUT/DELETE /api/categories` | ✅ |
-| 43 | CRUD menu, harga, stok, gambar | `GET/POST/PUT/DELETE /api/items` | ✅ |
-| 44 | Search, filter, detail menu | `GET /api/items?search=&category_id=`, `/items/{id}` | ✅ |
+| 42 | Kategori makanan dan minuman | `GET/POST/PATCH/DELETE /api/categories` | ✅ |
+| 43 | CRUD menu, harga, stok, gambar | `GET/POST/PATCH/DELETE /api/items` | ✅ |
+| 44 | Search, filter, detail menu | `GET /api/items?search=&category=`, `/items/{id}` | ✅ |
 | 45 | Keranjang dan pemesanan | `GET /api/cart`, `POST /api/cart/items`, `PATCH/DELETE /api/cart/items/{id}`, `POST /api/checkout` | ✅ |
 | 46 | Penerimaan dan penolakan pesanan | `PATCH /api/transactions/{id}/status` | ✅ |
 | 47 | Status pesanan dan pembayaran | `PATCH /api/transactions/{id}/payment`, `POST /api/transactions/{id}/payment-proof` | ✅ |
+| + | Rekening transfer dan QRIS | `GET/POST/PATCH/DELETE /api/payment-accounts`, `GET /api/payment-accounts/{id}/download` | ✅ |
+| + | Push notification FCM | `POST/DELETE /api/device-tokens` | ✅ |
 | 48 | Notifikasi dan riwayat | `GET /api/notifications`, `GET /api/transactions` | ✅ |
 | 49 | Profil pengguna | `GET/PUT /api/profile` | ✅ |
 | + | Pengujian seluruh endpoint dengan Postman | Simpan koleksi di `docs/postman/` | ✅ |
@@ -477,6 +495,8 @@ Disesuaikan dengan dokumen *Target Backend Sesi 13*. Centang saat PR terkait sud
 | Android Emulator → `php artisan serve` | `http://10.0.2.2:8000/api` |
 | iOS Simulator | `http://localhost/api` |
 | HP fisik (satu Wi-Fi) | `http://<IP-LAN-komputer>/api` |
+
+Semua endpoint berada di bawah `/api` (mis. `POST /api/auth/login`). URL gambar (menu, foto profil, QRIS) dibentuk dari `APP_URL`; jika `APP_URL=http://localhost`, aplikasi Flutter perlu mengganti host-nya dengan alamat yang dipakai API (emulator: `10.0.2.2`), dan `php artisan storage:link` wajib sudah dijalankan.
 
 Untuk HP fisik dengan `php artisan serve`, jalankan `php artisan serve --host=0.0.0.0` dan izinkan port tersebut di firewall. Android 9+ memblokir HTTP polos secara default; untuk development tambahkan `android:usesCleartextTraffic="true"` pada `AndroidManifest.xml`.
 
@@ -496,6 +516,10 @@ Untuk HP fisik dengan `php artisan serve`, jalankan `php artisan serve --host=0.
 | Perubahan `.env` tidak terbaca | `php artisan config:clear` |
 | `The "pail" command requires pcntl` (Windows) | Abaikan `composer run dev`; jalankan `php artisan serve` dan `npm run dev` terpisah |
 | Docker lambat di Windows | Pindahkan project ke filesystem WSL 2, bukan `/mnt/c/...` |
+| Notifikasi push tidak terkirim | Pastikan `FCM_ENABLED=true`, `php artisan queue:work` berjalan, tabel `device_tokens` terisi (login dari aplikasi), dan lihat `storage/logs/laravel.log` |
+| Log: `No such file or directory` pada service account | Cek nama folder `storage/firebase/` dan path `FIREBASE_CREDENTIALS` (di Sail memakai path `/var/www/html/...`) |
+| Gambar menu/QRIS tidak tampil | Jalankan `php artisan storage:link`; pastikan host pada URL gambar bisa dijangkau dari perangkat |
+| Respons error berupa HTML/trace, bukan JSON | Kirim header `Accept: application/json`; di produksi set `APP_DEBUG=false` |
 | Terlanjur meng-commit `.env` | `git rm --cached .env`, commit, lalu **ganti `APP_KEY`** dan password yang bocor |
 
 ---
