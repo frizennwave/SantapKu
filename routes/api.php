@@ -30,7 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show']);
     Route::get('/transactions/{transaction}/payment-proof', [TransactionController::class, 'paymentProofFile']);
     Route::get('/payment-accounts', [PaymentAccountController::class, 'index']);
-    Route::get('/payment-accounts/{payment-account}/download', [PaymentAccountController::class, 'download']);
+    Route::get('/payment-accounts/{paymentAccount}/download', [PaymentAccountController::class, 'download']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead']);

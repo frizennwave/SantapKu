@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Traits\HasCloudinaryUpload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class ItemController extends Controller
 {
+    use HasCloudinaryUpload;
+
     /**
      * Display a listing of the resource.
      */
@@ -64,7 +67,8 @@ class ItemController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('items', 'public');
+            $data['image'] = $this->uploadImage($request->file('image'));
+            // $data['image'] = $request->file('image')->store('items', 'public');
         }
 
         $item = Item::create($data);
@@ -115,10 +119,12 @@ class ItemController extends Controller
 
         if ($request->hasFile('image')) {
             if ($item->image) {
-                Storage::disk('public')->delete($item->image);
+                $this->deleteImage($item->image);
+                // Storage::disk('public')->delete($item->image);
             }
 
-            $data['image'] = $request->file('image')->store('items', 'public');
+            $data['image'] = $this->uploadImage($request->file('image'));
+            // $data['image'] = $request->file('image')->store('items', 'public');
         } else {
             unset($data['image']);
         }
@@ -146,7 +152,8 @@ class ItemController extends Controller
         }
 
         if ($item->image) {
-            Storage::disk('public')->delete($item->image);
+            $this->deleteImage($item->image);
+            // Storage::disk('public')->delete($item->image);
         }
 
         $item->delete();

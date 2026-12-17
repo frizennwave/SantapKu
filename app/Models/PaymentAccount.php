@@ -31,6 +31,12 @@ class PaymentAccount extends Model
 
     public function getQrisImageUrlAttribute(): ?string
     {
-        return $this->qris_image ? Storage::disk('public')->url($this->qris_image) : null;
+        if (! $this->qris_image) {
+            return null;
+        }
+
+        return str_starts_with($this->qris_image, 'http')
+            ? $this->qris_image
+            : Storage::disk('public')->url($this->qris_image);
     }
 }

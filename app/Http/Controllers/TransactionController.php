@@ -5,15 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Item;
 use App\Models\Transaction;
 use App\Services\NotificationService;
+use App\Traits\HasCloudinaryUpload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class TransactionController extends Controller
 {
+    use HasCloudinaryUpload;
+
     private const PROOF_DISK = 'local';
 
     private const VERIFIABLE_ORDER_STATUS = ['diterima', 'diproses', 'siap_diambil', 'selesai'];
@@ -137,7 +141,8 @@ class TransactionController extends Controller
 
         $request->validate(['payment_proof' => 'required|image|mimes:jpg,jpeg,png|max:2048']);
 
-        $newPath = $request->file('payment_proof')->store('payment-proofs', self::PROOF_DISK);
+        $newPath = $this->uploadImage($request->file('payment_proof'), 'laravel-api/payment-proofs');
+        // $newPath = $request->file('payment_proof')->store('payment-proofs', self::PROOF_DISK);
         $oldPath = null;
 
         $error = DB::transaction(function () use ($transaction, $newPath, &$oldPath) {
@@ -163,13 +168,13 @@ class TransactionController extends Controller
         });
 
         if ($error) {
-            Storage::disk(self::PROOF_DISK)->delete($newPath);
+            $this->deleteImage($newPath);
 
             return response()->json(['message' => $error], 422);
         }
 
         if ($oldPath) {
-            Storage::disk(self::PROOF_DISK)->delete($oldPath);
+            $this->deleteImage($oldPath);
         }
 
         return response()->json([
@@ -186,7 +191,24 @@ class TransactionController extends Controller
 
         $path = $transaction->payment_proof;
 
-        if (! $path || ! Storage::disk(self::PROOF_DISK)->exists($path)) {
+        if (! $path) {
+            return response()->json(['message' => 'Bukti pembayaran belum ada'], 404);
+        }
+
+        // Bukti disimpan di Cloudinary; API meneruskan isinya hanya ke pemilik pesanan dan admin.
+        if (str_starts_with($path, 'http')) {
+            $file = Http::timeout(20)->get($path);
+
+            if (! $file->successful()) {
+                return response()->json(['message' => 'Bukti pembayaran belum ada'], 404);
+            }
+
+            return response($file->body(), 200, [
+                'Content-Type' => $file->header('Content-Type') ?: 'image/jpeg',
+            ]);
+        }
+
+        if (! Storage::disk(self::PROOF_DISK)->exists($path)) {
             return response()->json(['message' => 'Bukti pembayaran belum ada'], 404);
         }
 

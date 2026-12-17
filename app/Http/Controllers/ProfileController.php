@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Traits\HasCloudinaryUpload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    use HasCloudinaryUpload;
+
     /**
      * Display a listing of the resource.
      */
@@ -76,9 +79,11 @@ class ProfileController extends Controller
 
         if ($request->hasFile('photo')) {
             if ($user->photo) {
-                Storage::disk('public')->delete($user->photo);
+                $this->deleteImage($user->photo);
+                // Storage::disk('public')->delete($user->photo);
             }
-            $data['photo'] = $request->file('photo')->store('photos', 'public');
+            $data['photo'] = $this->uploadImage($request->file('photo'), 'laravel-api/photos');
+            // $data['photo'] = $request->file('photo')->store('photos', 'public');
         } else {
             unset($data['photo']);
         }
