@@ -1,0 +1,49 @@
+# Render Blueprint - SantapKu REST API (free web service, Docker)
+services:
+  - type: web
+    name: santapku-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: SantapKu
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        sync: false            # isi setelah service dibuat: https://<nama-service>.onrender.com
+      - key: APP_KEY
+        sync: false            # php artisan key:generate --show
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false            # dari dashboard filess.io
+      - key: DB_PORT
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync            # free instance tidak punya worker
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: CLOUDINARY_URL
+        sync: false            # cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+      - key: FCM_ENABLED
+        value: "true"
+      - key: FIREBASE_CREDENTIALS_BASE64
+        sync: false            # base64 dari service-account.json (lihat DEPLOY_RENDER.md)
+      - key: SEED_ON_BOOT
+        value: "true"          # isi data awal hanya jika tabel users kosong

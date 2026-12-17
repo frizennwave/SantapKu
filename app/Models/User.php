@@ -62,7 +62,13 @@ class User extends Authenticatable
 
     public function getPhotoUrlAttribute(): ?string
     {
-        return $this->photo ? Storage::disk('public')->url($this->photo) : null;
+        if (! $this->photo) {
+            return null;
+        }
+
+        return str_starts_with($this->photo, 'http')
+            ? $this->photo
+            : Storage::disk('public')->url($this->photo);
     }
 
     public function transactions(): HasMany

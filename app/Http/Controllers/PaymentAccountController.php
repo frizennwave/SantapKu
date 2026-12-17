@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\PaymentAccount;
+use App\Traits\HasCloudinaryUpload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class PaymentAccountController extends Controller
 {
+    use HasCloudinaryUpload;
+
     /**
      * Display a listing of the resource.
      */
@@ -58,7 +62,8 @@ class PaymentAccountController extends Controller
         if ($data['type'] === 'qris') {
             $data['account_number'] = null;
             $data['account_holder'] = null;
-            $data['qris_image'] = $request->file('qris_image')->store('qris', 'public');
+            $data['qris_image'] = $this->uploadImage($request->file('qris_image'), 'laravel-api/qris');
+            // $data['qris_image'] = $request->file('qris_image')->store('qris', 'public');
         } else {
             unset($data['qris_image']);
         }
@@ -106,9 +111,11 @@ class PaymentAccountController extends Controller
 
         if ($request->hasFile('qris_image')) {
             if ($paymentAccount->qris_image) {
-                Storage::disk('public')->delete($paymentAccount->qris_image);
+                $this->deleteImage($paymentAccount->qris_image);
+                // Storage::disk('public')->delete($paymentAccount->qris_image);
             }
-            $data['qris_image'] = $request->file('qris_image')->store('qris', 'public');
+            $data['qris_image'] = $this->uploadImage($request->file('qris_image'), 'laravel-api/qris');
+            // $data['qris_image'] = $request->file('qris_image')->store('qris', 'public');
         } else {
             unset($data['qris_image']);
         }
@@ -127,7 +134,8 @@ class PaymentAccountController extends Controller
     public function destroy(PaymentAccount $paymentAccount): JsonResponse
     {
         if ($paymentAccount->qris_image) {
-            Storage::disk('public')->delete($paymentAccount->qris_image);
+            $this->deleteImage($paymentAccount->qris_image);
+            // Storage::disk('public')->delete($paymentAccount->qris_image);
         }
 
         $paymentAccount->delete();
@@ -139,16 +147,24 @@ class PaymentAccountController extends Controller
     {
         $tersedia = $paymentAccount->type === 'qris'
             && $paymentAccount->qris_image
-            && ($paymentAccount->is_active || $request->user()->isAdmin())
-            && Storage::disk('public')->exists($paymentAccount->qris_image);
+            && ($paymentAccount->is_active || $request->user()->isAdmin());
 
-        if (!$tersedia) {
+        // $tersedia = $paymentAccount->type === 'qris'
+        //     && $paymentAccount->qris_image
+        //     && ($paymentAccount->is_active || $request->user()->isAdmin())
+        //     && Storage::disk('public')->exists($paymentAccount->qris_image);
+
+        if (! $tersedia) {
             return response()->json(['message' => 'QRIS tidak ditemukan'], 404);
         }
 
-        $ext = pathinfo($paymentAccount->qris_image, PATHINFO_EXTENSION);
-        $namaFile = 'qris-' . Str::slug($paymentAccount->name) . '.' . $ext;
+        $path = parse_url($paymentAccount->qris_image, PHP_URL_PATH);
+        $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'png';
+        $namaFile = 'qris-'.Str::slug($paymentAccount->name).'.'.$ext;
 
-        return Storage::disk('public')->download($paymentAccount->qris_image, $namaFile);
+        // return Storage::disk('public')->download($paymentAccount->qris_image, $namaFile);
+        return response()->streamDownload(function () use ($paymentAccount) {
+            echo Http::get($paymentAccount->qris_image)->body();
+        }, $namaFile);
     }
 }
